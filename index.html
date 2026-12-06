@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocket — прототип Sync Gap Assistant</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef0f4;--card:#fff;--tx:#1b1f24;--mut:#5d6672;--bd:#dde1e6;--ac:#2f6fed}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101317;--card:#1b1f25;--tx:#e8eaed;--mut:#9aa3ad;--bd:#2d333b;--ac:#6b9bff}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{max-width:900px;margin:0 auto;padding:14px 16px 0}
+.top h1{font-size:18px;margin:0 0 2px}.top p{margin:0 0 10px;color:var(--mut)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 11px;border-radius:999px;cursor:pointer;font:inherit}
+.seg button[aria-selected=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+.wrap{max-width:900px;margin:0 auto;padding:14px 16px 24px;display:grid;grid-template-columns:372px 1fr;gap:22px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:1fr;justify-items:center}.hood{width:100%}}
+/* phone */
+.phone{width:340px;background:#f4f5f8;color:#1b1f24;border:9px solid #1d2026;border-radius:40px;overflow:hidden;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.sb{display:flex;justify-content:space-between;padding:8px 20px 0;font-size:12px;font-weight:600}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 6px}
+.hd b{font-size:20px}.av{width:30px;height:30px;border-radius:50%;background:#2f6fed;color:#fff;display:grid;place-items:center;font-size:13px}
+.sum{margin:6px 14px;background:#1f3a8a;color:#fff;border-radius:18px;padding:14px 16px}
+.sum small{opacity:.8}.sum .amt{font-size:28px;font-weight:700;margin:2px 0}
+.tag{display:inline-block;font-size:11px;border-radius:999px;padding:2px 8px;background:rgba(255,255,255,.18)}
+.tag.w{background:#fde7c4;color:#8a4b00}
+.ban{margin:8px 14px;border-radius:14px;padding:10px 12px;font-size:13px}
+.ban b{display:block}.ban.w{background:#fdf1e1;color:#8a4b00}.ban.g{background:#e3f5ea;color:#12663a}
+.ai{margin:8px 14px;background:#fff;border-radius:16px;padding:12px;border:1px solid #e3e6ec}
+.ai .t{display:flex;align-items:center;gap:6px;font-weight:600;font-size:12px;color:#5b3fd1;margin-bottom:6px}
+.ai p{margin:0 0 8px;color:#1b1f24}
+.ab{display:flex;gap:6px;flex-wrap:wrap}
+.pb{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer;background:#2f6fed;color:#fff}
+.pb.g{background:#eef1fb;color:#2f6fed}
+.lst{margin:8px 14px 0;background:#fff;border-radius:16px;border:1px solid #e3e6ec}
+.lst h3{margin:0;padding:10px 12px 4px;font-size:13px;color:#5d6672;font-weight:600}
+.tx{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #eef0f4}
+.ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;flex:none}
+.tx .m{flex:1}.tx .m small{color:#6b7480;display:block}.tx .a{font-weight:600}
+.new{font-size:10px;background:#e3f5ea;color:#12663a;border-radius:6px;padding:1px 5px;margin-left:4px}
+.tb{display:flex;justify-content:space-around;padding:10px 0 12px;margin-top:12px;border-top:1px solid #e3e6ec;background:#fff;font-size:11px;color:#8a929c}
+.tb .on{color:#2f6fed;font-weight:600}
+.toast{position:absolute;left:14px;right:14px;bottom:56px;background:#1d2026;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px}
+.ld{padding:16px;text-align:center;color:#5d6672}
+/* hood */
+.hood{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;max-width:460px}
+.hood h2{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between}
+.hood h3{font-size:12px;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.hood pre{margin:0;font-size:12px;white-space:pre-wrap;word-break:break-word;background:var(--bg);padding:8px;border-radius:8px}
+.hood .ok{color:#17803d}.hood .nt{color:var(--mut);font-size:12px}
+.tg{border:1px solid var(--bd);background:transparent;color:var(--ac);border-radius:8px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px}
+</style>
+</head>
+<body>
+<div class="top"><h1>Pocket · Sync Gap Assistant</h1>
+<p>Клікабельний прототип на реальних даних Pocket. Оберіть сценарій і натискайте кнопки в застосунку. Праворуч — що відбувається «під капотом».</p>
+<div class="seg" id="seg" role="tablist"></div></div>
+<div class="wrap"><div class="phone" id="phone"></div><div class="hood" id="hood"></div></div>
+<script>
+const COL={Groceries:"#2e9e6b",Shopping:"#d9822b",Dining:"#c2410c",Transport:"#2f6fed",Bills:"#6d4fd1",Entertainment:"#c026a3"};
+const fmt=n=>"$"+n.toFixed(2).replace(".",",");
+const C=[
+{t:"1 · Усе гаразд",u:"U0022",d:"22.08",win:"09–22.08",ins:"I0027",claimed:185.48,k:"clean",call:0,
+ rows:[["21.08","Biedronka",36.31,"Groceries"],["19.08","Water Utility",59.31,"Groceries"],["17.08","Metro ticket",30.81,"Transport"],["13.08","Cafe Luna",14.60,"Dining"],["12.08","Pizza Corner",11.43,"Dining"],["11.08","Orlen",23.75,"Shopping"],["09.08","Lidl",9.27,"Groceries"]],
+ gap:null,truth:"Сума збігається з транзакціями. Фіча мовчить."},
+{t:"2 · Банк мовчить",u:"U0014",d:"01.08",win:"19.07–01.08",ins:"I0017",claimed:151.39,k:"open",call:1,
+ rows:[["01.08","Zalando",78.10,"Shopping"],["31.07","IKEA",58.68,"Shopping"],["23.07","Netflix",14.61,"Entertainment"]],
+ gap:{from:"27.07",to:"30.07",days:4},truth:"Сьогодні AI пише «ви витратили $151,39». Пізніше банк додав ще $56,38, реально було $207,77."},
+{t:"3 · Після перепідключення",u:"U0014",d:"04.08",win:"22.07–04.08",ins:"I0017",claimed:151.39,k:"back",call:2,
+ rows:[["01.08","Zalando",78.10,"Shopping"],["31.07","IKEA",58.68,"Shopping"],["23.07","Internet Plan",38.17,"Bills",1],["23.07","Uber Eats",18.21,"Dining",1],["23.07","Netflix",14.61,"Entertainment"]],
+ gap:{from:"27.07",to:"30.07",days:4},late:56.38,truth:"Банк передав пропущені транзакції 04.08. Правильна сума — $207,77."},
+{t:"4 · Даних за дні немає",u:"U0133",d:"31.07",win:"18–31.07",ins:"I0119",claimed:169.47,k:"unv",call:1,
+ rows:[["31.07","Amazon",77.79,"Shopping"],["30.07","Biedronka",77.25,"Groceries"],["28.07","Carrefour",14.43,"Groceries"]],
+ gap:{from:"24.07",to:"27.07",days:4,res:"28.07"},truth:"Синк відновився сам, але за 24–27.07 транзакцій немає. Чи були витрати, дані не кажуть."}
+];
+let cur=0,res=false,loading=false,toast="",hoodOn=true;
+function go(i){cur=i;res=false;loading=false;toast="";render()}
+function say(m){toast=m;render();setTimeout(()=>{toast="";render()},2200)}
+function reconnect(){loading=true;render();setTimeout(()=>{go(2)},1300)}
+function view(c){
+ const total=c.rows.reduce((s,r)=>s+r[2],0), inc=(c.k==="open"||c.k==="unv")&&!res;
+ let ban="",txt="",acts=[],nums=[total];
+ const g=c.gap;
+ if(c.k==="clean")txt=`Ви витратили ${fmt(total)} за 14 днів. Це вище за ваш звичний темп: перегляньте головну категорію.`;
+ if(c.k==="open"){ban=`<div class="ban w"><b>Банк не передавав дані ${g.from}–${g.to}</b>Суму нижче показано неповною</div>`;
+  txt=`Відомо щонайменше ${fmt(total)}: за ${g.days} дні даних від банку немає, тож реальна сума може бути вищою. Перепідключіть банк, і я перерахую.`;
+  acts=[["Перепідключити банк","reconnect()"],["Нагадати пізніше","say('Нагадаємо завтра')",1]];nums=[g.days,total]}
+ if(c.k==="back"){ban=`<div class="ban g"><b>Дані оновлено</b>Банк передав пропущені транзакції: +${fmt(c.late)}</div>`;
+  txt=`Тепер за 14 днів витрачено ${fmt(total)}. Позначку «щонайменше» знято.`;nums=[c.late,total]}
+ if(c.k==="unv"){ if(!res){ban=`<div class="ban w"><b>Зв’язок відновлено ${g.res}</b>За ${g.from}–${g.to} транзакцій немає</div>`;
+   txt=`Показую щонайменше ${fmt(total)}. Чи були витрати ${g.from}–${g.to}?`;
+   acts=[["Додати витрати","say('Відкриється форма додавання витрат')"],["Витрат не було","res=true;render()",1]];nums=[g.days,total]}
+  else{ban=`<div class="ban g"><b>Дякуємо</b>Дані за ${g.from}–${g.to} підтверджено</div>`;txt=`Витрати за 14 днів: ${fmt(total)}.`}}
+ return {total,inc,ban,txt,acts,nums};
+}
+function render(){
+ const c=C[cur],v=view(c);
+ document.getElementById("seg").innerHTML=C.map((x,i)=>`<button role="tab" aria-selected="${i===cur}" onclick="go(${i})">${x.t}</button>`).join("");
+ const rows=c.rows.map(r=>`<div class="tx"><div class="ic" style="background:${COL[r[3]]}">${r[1][0]}</div><div class="m">${r[1]}${r[4]?'<span class="new">нове</span>':""}<small>${r[0]} · ${r[3]}</small></div><div class="a">−${fmt(r[2])}</div></div>`).join("");
+ const ai=loading?`<div class="ld">Підключаємо банк…</div>`:`<p>${v.txt}</p><div class="ab">${v.acts.map(a=>`<button class="pb ${a[2]?"g":""}" onclick="${a[1]}">${a[0]}</button>`).join("")}</div>`;
+ document.getElementById("phone").innerHTML=`<div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="hd"><b>Pocket</b><div class="av">${c.u.slice(-2)}</div></div>
+ <div class="sum"><small>Витрати за 14 днів · ${c.win}</small><div class="amt">${v.inc?"≥ ":""}${fmt(v.total)}</div><span class="tag ${v.inc?"w":""}">${v.inc?"неповні дані":"дані повні"}</span></div>
+ ${loading?"":v.ban}
+ <div class="ai"><div class="t"><svg width="14" height="14" viewBox="0 0 24 24" fill="#5b3fd1"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>AI Insight</div>${ai}</div>
+ <div class="lst"><h3>Останні транзакції</h3>${rows}</div>
+ <div class="tb"><span class="on">Головна</span><span>Транзакції</span><span>Бюджет</span><span>Профіль</span></div>${toast?`<div class="toast">${toast}</div>`:""}`;
+ const callN=c.k==="unv"&&res?2:c.call;
+ const facts={user:c.u,date:"2026-"+c.d.split(".").reverse().join("-"),status:c.k==="unv"&&res?"confirmed":c.k,gap:c.gap?{from:c.gap.from,to:c.gap.to,days:c.gap.days}:null,known_total:+v.total.toFixed(2),late_imports:c.late||0};
+ document.getElementById("hood").innerHTML=`<h2>Під капотом <button class="tg" onclick="hoodOn=!hoodOn;render()">${hoodOn?"сховати":"показати"}</button></h2>`+(hoodOn?`
+ <h3>1 · Вхід</h3><div class="nt">${c.rows.length} транзакцій за вікно ${c.win}; інсайт ${c.ins} заявляв ${fmt(c.claimed)}.${c.gap?" Подія sync_failed: транзакції не надходять 3+ дні.":" Подій sync_failed немає."}</div>
+ <h3>2 · Детектор (правила, без AI)</h3><div class="nt">${c.gap?`Прогалина ${c.gap.from}–${c.gap.to} (${c.gap.days} дні). `:"Прогалин немає. "}Суму ${fmt(v.total)} рахує код.</div>
+ <h3>3 · Факти для Lite (виклик ${callN} із 2)</h3><pre>${JSON.stringify(facts,null,1)}</pre>
+ <h3>4 · Вихід і перевірка</h3><div class="nt">${callN?"Lite формулює текст картки за фактами (тут показано шаблоном: у демо немає виклику моделі).":"AI не викликається: збоїв немає."} <span class="ok">Усі ${v.nums.length} числа в тексті є у фактах ✓</span></div>
+ <h3>Що було б сьогодні</h3><div class="nt">${c.truth}</div>`:"");
+}
+render();
+</script>
+</body>
+</html>
