@@ -17,7 +17,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-appl
 .wrap{max-width:900px;margin:0 auto;padding:14px 16px 24px;display:grid;grid-template-columns:372px 1fr;gap:22px;align-items:start}
 @media(max-width:820px){.wrap{grid-template-columns:1fr;justify-items:center}.hood{width:100%}}
 /* phone */
-.phone{width:340px;background:#f4f5f8;color:#1b1f24;border:9px solid #1d2026;border-radius:40px;overflow:hidden;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.phone{width:100%;max-width:340px;box-sizing:border-box;background:#f4f5f8;color:#1b1f24;border:9px solid #1d2026;border-radius:40px;overflow:hidden;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .sb{display:flex;justify-content:space-between;padding:8px 20px 0;font-size:12px;font-weight:600}
 .hd{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 6px}
 .hd b{font-size:20px}.av{width:30px;height:30px;border-radius:50%;background:#2f6fed;color:#fff;display:grid;place-items:center;font-size:13px}
@@ -52,6 +52,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-appl
 .hood .chk{margin-top:6px;font-size:12px}
 .tg{border:1px solid var(--bd);background:transparent;color:var(--ac);border-radius:8px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px}
 .tg.sim{margin-top:8px}
+.tests{margin:0;padding:0;list-style:none}.tests li{font-size:12px;margin:3px 0;color:var(--mut)}.tests .p{color:#17803d;font-weight:600}.tests .f{color:#c2261f;font-weight:600}
 </style>
 </head>
 <body>
@@ -62,31 +63,61 @@ body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-appl
 <script>
 const COL={Groceries:"#2e9e6b",Shopping:"#d9822b",Dining:"#c2410c",Transport:"#2f6fed",Bills:"#6d4fd1",Entertainment:"#c026a3"};
 const fmt=n=>"$"+n.toFixed(2).replace(".",",");
+/* r[4]: 1 = нове, 2 = можливий дубль, 3 = категорія під питанням.
+   tests: очікувані значення взято з вихідних даних (Data #1.b, #1.c), а не з коду. */
 const C=[
-{t:"1 · Усе гаразд",u:"U0022",d:"22.08",win:"09–22.08",ins:"I0027",claimed:185.48,k:"clean",call:0,
- rows:[["21.08","Biedronka",36.31,"Groceries"],["19.08","Water Utility",59.31,"Groceries"],["17.08","Metro ticket",30.81,"Transport"],["13.08","Cafe Luna",14.60,"Dining"],["12.08","Pizza Corner",11.43,"Dining"],["11.08","Orlen",23.75,"Shopping"],["09.08","Lidl",9.27,"Groceries"]],
- gap:null,truth:"Сума збігається з транзакціями. Фіча мовчить."},
+{t:"1 · Усе гаразд",u:"U0009",d:"01.08",win:"19.07–01.08",ins:"I0006",claimed:150.46,k:"clean",call:0,
+ rows:[["01.08","Auchan",31.07,"Groceries"],["30.07","Mall Shop",20.44,"Shopping"],["25.07","Lidl",24.33,"Groceries"],["23.07","Biedronka",64.63,"Groceries"],["20.07","Bistro Olive",9.99,"Dining"]],
+ gap:null,truth:"Сума збігається з транзакціями, збоїв синку немає. Фіча мовчить.",
+ tests:[{s:"Початковий стан",r:false,total:150.46,tag:"дані повні",calls:0}]},
 {t:"2 · Банк мовчить",u:"U0014",d:"01.08",win:"19.07–01.08",ins:"I0017",claimed:151.39,k:"open",call:1,
  rows:[["01.08","Zalando",78.10,"Shopping"],["31.07","IKEA",58.68,"Shopping"],["23.07","Netflix",14.61,"Entertainment"]],
- gap:{from:"27.07",to:"30.07",days:4},truth:"Сьогодні AI пише «ви витратили $151,39». Пізніше банк додав ще $56,38, реально було $207,77."},
+ gap:{from:"27.07",to:"30.07",days:4},truth:"Сьогодні AI пише «ви витратили $151,39». Пізніше банк додав ще $56,38, реально було $207,77.",
+ tests:[{s:"Початковий стан",r:false,total:151.39,tag:"неповні дані",calls:1}]},
 {t:"3 · Після перепідключення",u:"U0014",d:"04.08",win:"22.07–04.08",ins:"I0017",claimed:151.39,k:"back",call:2,
  rows:[["01.08","Zalando",78.10,"Shopping"],["31.07","IKEA",58.68,"Shopping"],["23.07","Internet Plan",38.17,"Bills",1],["23.07","Uber Eats",18.21,"Dining",1],["23.07","Netflix",14.61,"Entertainment"]],
- gap:{from:"27.07",to:"30.07",days:4},late:56.38,truth:"Банк передав пропущені транзакції 04.08. Правильна сума — $207,77."},
+ gap:{from:"27.07",to:"30.07",days:4},late:56.38,truth:"Банк передав пропущені транзакції 04.08. Правильна сума — $207,77.",
+ tests:[{s:"Початковий стан",r:false,total:207.77,tag:"дані повні",calls:2}]},
 {t:"4 · Даних за дні немає",u:"U0133",d:"31.07",win:"18–31.07",ins:"I0119",claimed:169.47,k:"unv",call:1,
  rows:[["31.07","Amazon",77.79,"Shopping"],["30.07","Biedronka",77.25,"Groceries"],["28.07","Carrefour",14.43,"Groceries"]],
- gap:{from:"24.07",to:"27.07",days:4,res:"28.07"},truth:"Синк відновився сам, але за 24–27.07 транзакцій немає. Чи були витрати, дані не кажуть."}
+ gap:{from:"24.07",to:"27.07",days:4,res:"28.07"},truth:"Синк відновився сам, але за 24–27.07 транзакцій немає. Чи були витрати, дані не кажуть.",
+ tests:[{s:"Початковий стан",r:false,total:169.47,tag:"неповні дані",calls:1},{s:"Після «Витрат не було»",r:true,total:169.47,tag:"дані повні",calls:2}]}
 ];
 let cur=0,res=false,loading=false,toast="",hoodOn=true,bad=false;
 function go(i){cur=i;res=false;loading=false;toast="";bad=false;render()}
 function say(m){toast=m;render();setTimeout(()=>{toast="";render()},2200)}
 function reconnect(){loading=true;render();setTimeout(()=>{go(2)},1300)}
+function setRes(v){res=v;render()}
+
+function rowsOf(c,r){
+ return c.rows.map(a=>a.slice());
+}
+function callOf(c,r){return(c.k==="unv"&&r)?2:c.call}
+
+function view(c,r){
+ const rows=rowsOf(c,r),total=rows.reduce((s,a)=>s+a[2],0);
+ let ban="",txt="",acts=[],tag={w:false,text:"дані повні"},inc=false;
+ const g=c.gap;
+ if(c.k==="clean")txt=`Ви витратили ${fmt(total)} за 14 днів.`;
+ if(c.k==="open"){inc=true;tag={w:true,text:"неповні дані"};ban=`<div class="ban w"><b>Банк не передавав дані ${g.from}–${g.to}</b>Суму нижче показано неповною</div>`;
+  txt=`Відомо щонайменше ${fmt(total)}: за ${g.days} дні даних від банку немає, тож реальна сума може бути вищою. Перепідключіть банк, і я перерахую.`;
+  acts=[["Перепідключити банк","reconnect()"],["Нагадати пізніше","say('Нагадаємо завтра')",1]]}
+ if(c.k==="back"){ban=`<div class="ban g"><b>Дані оновлено</b>Банк передав пропущені транзакції: +${fmt(c.late)}</div>`;
+  txt=`Тепер за 14 днів витрачено ${fmt(total)}. Позначку «щонайменше» знято.`}
+ if(c.k==="unv"){ if(!r){inc=true;tag={w:true,text:"неповні дані"};ban=`<div class="ban w"><b>Зв’язок відновлено ${g.res}</b>За ${g.from}–${g.to} транзакцій немає</div>`;
+   txt=`Показую щонайменше ${fmt(total)}. Чи були витрати ${g.from}–${g.to}?`;
+   acts=[["Додати витрати","say('Відкриється форма додавання витрат')"],["Витрат не було","setRes(true)",1]]}
+  else{ban=`<div class="ban g"><b>Дякуємо</b>Дані за ${g.from}–${g.to} підтверджено</div>`;txt=`Витрати за 14 днів: ${fmt(total)}.`}}
+ return {rows,total,inc,tag,ban,txt,acts};
+}
 
 /* Факти, які код передає в модель. Це єдине джерело чисел, дозволених у тексті. */
-function mkFacts(c,v){
- const confirmed=c.k==="unv"&&res;
- return {user:c.u,date:"2026-"+c.d.split(".").reverse().join("-"),status:confirmed?"confirmed":c.k,
-  window_days:14,gap:c.gap?{from:c.gap.from,to:c.gap.to,days:c.gap.days}:null,
-  resumed:c.gap&&c.gap.res?c.gap.res:null,known_total:+v.total.toFixed(2),late_imports:c.late||0};
+function mkFacts(c,v,r){
+ const status=(c.k==="unv"&&r)?"confirmed":c.k;
+ return {user:c.u,date:"2026-"+c.d.split(".").reverse().join("-"),status,window_days:14,
+  gap:c.gap?{from:c.gap.from,to:c.gap.to,days:c.gap.days}:null,
+  resumed:c.gap&&c.gap.res?c.gap.res:null,
+  known_total:+v.total.toFixed(2),late_imports:c.late||0};
 }
 /* Реальна перевірка: знаходимо всі числа в тексті й звіряємо з фактами.
    Спершу дати (дд.мм), потім суми ($), потім цілі числа (дні). */
@@ -105,36 +136,34 @@ function checkNumbers(text,f){
 function corrupt(t,total){return t.replace(/\$\d+(?:,\d+)?/,fmt(total*1.5))}
 function numWord(n){const a=n%10,b=n%100;return(a>=2&&a<=4&&!(b>=12&&b<=14))?"числа":(a===1&&b!==11?"число":"чисел")}
 
-function view(c){
- const total=c.rows.reduce((s,r)=>s+r[2],0), inc=(c.k==="open"||c.k==="unv")&&!res;
- let ban="",txt="",acts=[];
- const g=c.gap;
- if(c.k==="clean")txt=`Ви витратили ${fmt(total)} за 14 днів. Це вище за ваш звичний темп: перегляньте головну категорію.`;
- if(c.k==="open"){ban=`<div class="ban w"><b>Банк не передавав дані ${g.from}–${g.to}</b>Суму нижче показано неповною</div>`;
-  txt=`Відомо щонайменше ${fmt(total)}: за ${g.days} дні даних від банку немає, тож реальна сума може бути вищою. Перепідключіть банк, і я перерахую.`;
-  acts=[["Перепідключити банк","reconnect()"],["Нагадати пізніше","say('Нагадаємо завтра')",1]]}
- if(c.k==="back"){ban=`<div class="ban g"><b>Дані оновлено</b>Банк передав пропущені транзакції: +${fmt(c.late)}</div>`;
-  txt=`Тепер за 14 днів витрачено ${fmt(total)}. Позначку «щонайменше» знято.`}
- if(c.k==="unv"){ if(!res){ban=`<div class="ban w"><b>Зв’язок відновлено ${g.res}</b>За ${g.from}–${g.to} транзакцій немає</div>`;
-   txt=`Показую щонайменше ${fmt(total)}. Чи були витрати ${g.from}–${g.to}?`;
-   acts=[["Додати витрати","say('Відкриється форма додавання витрат')"],["Витрат не було","res=true;render()",1]]}
-  else{ban=`<div class="ban g"><b>Дякуємо</b>Дані за ${g.from}–${g.to} підтверджено</div>`;txt=`Витрати за 14 днів: ${fmt(total)}.`}}
- return {total,inc,ban,txt,acts};
+/* Тест-кейси: порівнюємо очікуване (з даних) із тим, що реально показує прототип. */
+function runTests(c){
+ return c.tests.map(t=>{
+  const v=view(c,t.r),f=mkFacts(c,v,t.r),calls=callOf(c,t.r),nums=checkNumbers(v.ban+" "+v.txt,f);
+  const a={total:+v.total.toFixed(2),tag:v.tag.text,calls,nums:nums.bad.length===0};
+  const ok=a.total===t.total&&a.tag===t.tag&&a.calls===t.calls&&a.nums;
+  return {s:t.s,ok,exp:`${fmt(t.total)}, «${t.tag}», AI-викликів: ${t.calls}, числа з фактів`,act:`${fmt(a.total)}, «${a.tag}», AI-викликів: ${a.calls}, числа ${a.nums?"з фактів":"НЕ з фактів"}`};
+ });
 }
+function detector(c){
+ if(c.gap)return `Прогалина ${c.gap.from}–${c.gap.to} (${c.gap.days} дні): від дати збою sync_failed до першої нової транзакції. `;
+  return "Прогалин немає. ";
+}
+
 function render(){
- const c=C[cur],v=view(c);
- const callN=c.k==="unv"&&res?2:c.call;
- const f=mkFacts(c,v);
- /* Текст «від моделі»: у демо це шаблон; кнопка праворуч імітує помилку моделі. */
+ const c=C[cur],v=view(c,res);
+ const callN=callOf(c,res);
+ const f=mkFacts(c,v,res);
  const modelText=(bad&&callN)?corrupt(v.txt,v.total):v.txt;
  const chk=checkNumbers(v.ban+" "+modelText,f);
  const blocked=chk.bad.length>0;
  const cardText=blocked?`Не вдалося перевірити текст, тому показую лише підтверджені дані: ${v.inc?"щонайменше ":""}${fmt(v.total)}.`:modelText;
  document.getElementById("seg").innerHTML=C.map((x,i)=>`<button role="tab" aria-selected="${i===cur}" onclick="go(${i})">${x.t}</button>`).join("");
- const rows=c.rows.map(r=>`<div class="tx"><div class="ic" style="background:${COL[r[3]]}">${r[1][0]}</div><div class="m">${r[1]}${r[4]?'<span class="new">нове</span>':""}<small>${r[0]} · ${r[3]}</small></div><div class="a">−${fmt(r[2])}</div></div>`).join("");
+ const badge={1:"нове"};
+ const rows=v.rows.map(r=>`<div class="tx"><div class="ic" style="background:${COL[r[3]]}">${r[1][0]}</div><div class="m">${r[1]}${r[4]?`<span class="new">${badge[r[4]]}</span>`:""}<small>${r[0]} · ${r[3]}</small></div><div class="a">−${fmt(r[2])}</div></div>`).join("");
  const ai=loading?`<div class="ld">Підключаємо банк…</div>`:`<p>${cardText}</p><div class="ab">${v.acts.map(a=>`<button class="pb ${a[2]?"g":""}" onclick="${a[1]}">${a[0]}</button>`).join("")}</div>`;
  document.getElementById("phone").innerHTML=`<div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="hd"><b>Pocket</b><div class="av">${c.u.slice(-2)}</div></div>
- <div class="sum"><small>Витрати за 14 днів · ${c.win}</small><div class="amt">${v.inc?"≥ ":""}${fmt(v.total)}</div><span class="tag ${v.inc?"w":""}">${v.inc?"неповні дані":"дані повні"}</span></div>
+ <div class="sum"><small>Витрати за 14 днів · ${c.win}</small><div class="amt">${v.inc?"≥ ":""}${fmt(v.total)}</div><span class="tag ${v.tag.w?"w":""}">${v.tag.text}</span></div>
  ${loading?"":v.ban}
  <div class="ai"><div class="t"><svg width="14" height="14" viewBox="0 0 24 24" fill="#5b3fd1"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>AI Insight</div>${ai}</div>
  <div class="lst"><h3>Останні транзакції</h3>${rows}</div>
@@ -144,15 +173,17 @@ function render(){
   :(chk.n===0?`<span class="ok">✓ Чисел у тексті немає</span>`
    :chk.n===1?`<span class="ok">✓ Єдине число в тексті є у фактах</span>`
    :`<span class="ok">✓ Усі ${chk.n} ${numWord(chk.n)} у тексті є у фактах</span>`);
+ const tests=runTests(c).map(t=>`<li><span class="${t.ok?"p":"f"}">${t.ok?"✓ пройдено":"✗ не пройдено"}</span> · ${t.s}<br>Очікується: ${t.exp}<br>Фактично: ${t.act}</li>`).join("");
  document.getElementById("hood").innerHTML=`<h2>Під капотом <button class="tg" onclick="hoodOn=!hoodOn;render()">${hoodOn?"сховати":"показати"}</button></h2>`+(hoodOn?`
  <h3>1 · Вхід</h3><div class="nt">${c.rows.length} транзакцій за вікно ${c.win}; інсайт ${c.ins} заявляв ${fmt(c.claimed)}.${c.gap?" Подія sync_failed: транзакції не надходять 3+ дні.":" Подій sync_failed немає."}</div>
- <h3>2 · Детектор (правила, без AI)</h3><div class="nt">${c.gap?`Прогалина ${c.gap.from}–${c.gap.to} (${c.gap.days} дні). `:"Прогалин немає. "}Суму ${fmt(v.total)} рахує код.</div>
+ <h3>2 · Детектор (правила, без AI)</h3><div class="nt">${detector(c)}Суму ${fmt(v.total)} рахує код.</div>
  <h3>3 · Факти для Lite (виклик ${callN} із 2)</h3><pre>${JSON.stringify(f,null,1)}</pre>
  <h3>4 · Вихід і перевірка</h3><div class="nt">${callN?"Lite формулює текст картки за фактами (тут показано шаблоном: у демо немає виклику моделі).":"AI не викликається: збоїв немає."}</div>
  <div class="chk">${verdict}</div>
  <div class="nt" style="margin-top:4px">Перевірка знаходить у тексті всі дати, суми й дні та звіряє їх із фактами вище.</div>
  ${callN?`<button class="tg sim" onclick="bad=!bad;render()">${bad?"Прибрати помилку моделі":"Симулювати помилку моделі"}</button>`:""}
- <h3>Що було б сьогодні</h3><div class="nt">${c.truth}</div>`:"");
+ <h3>Що було б сьогодні</h3><div class="nt">${c.truth}</div>
+ <h3>Тест-кейси сценарію</h3><ul class="tests">${tests}</ul>`:"");
 }
 render();
 </script>
