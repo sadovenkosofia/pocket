@@ -48,8 +48,10 @@ body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-appl
 .hood h2{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between}
 .hood h3{font-size:12px;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
 .hood pre{margin:0;font-size:12px;white-space:pre-wrap;word-break:break-word;background:var(--bg);padding:8px;border-radius:8px}
-.hood .ok{color:#17803d}.hood .nt{color:var(--mut);font-size:12px}
+.hood .ok{color:#17803d}.hood .no{color:#c2261f;font-weight:600}.hood .nt{color:var(--mut);font-size:12px}
+.hood .chk{margin-top:6px;font-size:12px}
 .tg{border:1px solid var(--bd);background:transparent;color:var(--ac);border-radius:8px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px}
+.tg.sim{margin-top:8px}
 </style>
 </head>
 <body>
@@ -74,44 +76,82 @@ const C=[
  rows:[["31.07","Amazon",77.79,"Shopping"],["30.07","Biedronka",77.25,"Groceries"],["28.07","Carrefour",14.43,"Groceries"]],
  gap:{from:"24.07",to:"27.07",days:4,res:"28.07"},truth:"Синк відновився сам, але за 24–27.07 транзакцій немає. Чи були витрати, дані не кажуть."}
 ];
-let cur=0,res=false,loading=false,toast="",hoodOn=true;
-function go(i){cur=i;res=false;loading=false;toast="";render()}
+let cur=0,res=false,loading=false,toast="",hoodOn=true,bad=false;
+function go(i){cur=i;res=false;loading=false;toast="";bad=false;render()}
 function say(m){toast=m;render();setTimeout(()=>{toast="";render()},2200)}
 function reconnect(){loading=true;render();setTimeout(()=>{go(2)},1300)}
+
+/* Факти, які код передає в модель. Це єдине джерело чисел, дозволених у тексті. */
+function mkFacts(c,v){
+ const confirmed=c.k==="unv"&&res;
+ return {user:c.u,date:"2026-"+c.d.split(".").reverse().join("-"),status:confirmed?"confirmed":c.k,
+  window_days:14,gap:c.gap?{from:c.gap.from,to:c.gap.to,days:c.gap.days}:null,
+  resumed:c.gap&&c.gap.res?c.gap.res:null,known_total:+v.total.toFixed(2),late_imports:c.late||0};
+}
+/* Реальна перевірка: знаходимо всі числа в тексті й звіряємо з фактами.
+   Спершу дати (дд.мм), потім суми ($), потім цілі числа (дні). */
+function checkNumbers(text,f){
+ const items=[];
+ const dates=f.gap?[f.gap.from,f.gap.to]:[]; if(f.resumed)dates.push(f.resumed);
+ const sums=[f.known_total]; if(f.late_imports)sums.push(f.late_imports);
+ const ints=[f.window_days]; if(f.gap)ints.push(f.gap.days);
+ let rest=text.replace(/<[^>]*>/g," ");
+ rest=rest.replace(/\b\d{2}\.\d{2}\b/g,m=>{items.push({s:m,ok:dates.includes(m)});return " "});
+ rest=rest.replace(/\$\d+(?:,\d+)?/g,m=>{const n=parseFloat(m.slice(1).replace(",","."));items.push({s:m,ok:sums.some(a=>Math.abs(a-n)<0.005)});return " "});
+ rest.replace(/\d+/g,m=>{items.push({s:m,ok:ints.includes(+m)});return m});
+ return {n:items.length,bad:items.filter(i=>!i.ok).map(i=>i.s)};
+}
+/* Для демо: імітуємо, що модель «вигадала» першу суму в тексті. */
+function corrupt(t,total){return t.replace(/\$\d+(?:,\d+)?/,fmt(total*1.5))}
+function numWord(n){const a=n%10,b=n%100;return(a>=2&&a<=4&&!(b>=12&&b<=14))?"числа":(a===1&&b!==11?"число":"чисел")}
+
 function view(c){
  const total=c.rows.reduce((s,r)=>s+r[2],0), inc=(c.k==="open"||c.k==="unv")&&!res;
- let ban="",txt="",acts=[],nums=[total];
+ let ban="",txt="",acts=[];
  const g=c.gap;
  if(c.k==="clean")txt=`Ви витратили ${fmt(total)} за 14 днів. Це вище за ваш звичний темп: перегляньте головну категорію.`;
  if(c.k==="open"){ban=`<div class="ban w"><b>Банк не передавав дані ${g.from}–${g.to}</b>Суму нижче показано неповною</div>`;
   txt=`Відомо щонайменше ${fmt(total)}: за ${g.days} дні даних від банку немає, тож реальна сума може бути вищою. Перепідключіть банк, і я перерахую.`;
-  acts=[["Перепідключити банк","reconnect()"],["Нагадати пізніше","say('Нагадаємо завтра')",1]];nums=[g.days,total]}
+  acts=[["Перепідключити банк","reconnect()"],["Нагадати пізніше","say('Нагадаємо завтра')",1]]}
  if(c.k==="back"){ban=`<div class="ban g"><b>Дані оновлено</b>Банк передав пропущені транзакції: +${fmt(c.late)}</div>`;
-  txt=`Тепер за 14 днів витрачено ${fmt(total)}. Позначку «щонайменше» знято.`;nums=[c.late,total]}
+  txt=`Тепер за 14 днів витрачено ${fmt(total)}. Позначку «щонайменше» знято.`}
  if(c.k==="unv"){ if(!res){ban=`<div class="ban w"><b>Зв’язок відновлено ${g.res}</b>За ${g.from}–${g.to} транзакцій немає</div>`;
    txt=`Показую щонайменше ${fmt(total)}. Чи були витрати ${g.from}–${g.to}?`;
-   acts=[["Додати витрати","say('Відкриється форма додавання витрат')"],["Витрат не було","res=true;render()",1]];nums=[g.days,total]}
+   acts=[["Додати витрати","say('Відкриється форма додавання витрат')"],["Витрат не було","res=true;render()",1]]}
   else{ban=`<div class="ban g"><b>Дякуємо</b>Дані за ${g.from}–${g.to} підтверджено</div>`;txt=`Витрати за 14 днів: ${fmt(total)}.`}}
- return {total,inc,ban,txt,acts,nums};
+ return {total,inc,ban,txt,acts};
 }
 function render(){
  const c=C[cur],v=view(c);
+ const callN=c.k==="unv"&&res?2:c.call;
+ const f=mkFacts(c,v);
+ /* Текст «від моделі»: у демо це шаблон; кнопка праворуч імітує помилку моделі. */
+ const modelText=(bad&&callN)?corrupt(v.txt,v.total):v.txt;
+ const chk=checkNumbers(v.ban+" "+modelText,f);
+ const blocked=chk.bad.length>0;
+ const cardText=blocked?`Не вдалося перевірити текст, тому показую лише підтверджені дані: ${v.inc?"щонайменше ":""}${fmt(v.total)}.`:modelText;
  document.getElementById("seg").innerHTML=C.map((x,i)=>`<button role="tab" aria-selected="${i===cur}" onclick="go(${i})">${x.t}</button>`).join("");
  const rows=c.rows.map(r=>`<div class="tx"><div class="ic" style="background:${COL[r[3]]}">${r[1][0]}</div><div class="m">${r[1]}${r[4]?'<span class="new">нове</span>':""}<small>${r[0]} · ${r[3]}</small></div><div class="a">−${fmt(r[2])}</div></div>`).join("");
- const ai=loading?`<div class="ld">Підключаємо банк…</div>`:`<p>${v.txt}</p><div class="ab">${v.acts.map(a=>`<button class="pb ${a[2]?"g":""}" onclick="${a[1]}">${a[0]}</button>`).join("")}</div>`;
+ const ai=loading?`<div class="ld">Підключаємо банк…</div>`:`<p>${cardText}</p><div class="ab">${v.acts.map(a=>`<button class="pb ${a[2]?"g":""}" onclick="${a[1]}">${a[0]}</button>`).join("")}</div>`;
  document.getElementById("phone").innerHTML=`<div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="hd"><b>Pocket</b><div class="av">${c.u.slice(-2)}</div></div>
  <div class="sum"><small>Витрати за 14 днів · ${c.win}</small><div class="amt">${v.inc?"≥ ":""}${fmt(v.total)}</div><span class="tag ${v.inc?"w":""}">${v.inc?"неповні дані":"дані повні"}</span></div>
  ${loading?"":v.ban}
  <div class="ai"><div class="t"><svg width="14" height="14" viewBox="0 0 24 24" fill="#5b3fd1"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>AI Insight</div>${ai}</div>
  <div class="lst"><h3>Останні транзакції</h3>${rows}</div>
  <div class="tb"><span class="on">Головна</span><span>Транзакції</span><span>Бюджет</span><span>Профіль</span></div>${toast?`<div class="toast">${toast}</div>`:""}`;
- const callN=c.k==="unv"&&res?2:c.call;
- const facts={user:c.u,date:"2026-"+c.d.split(".").reverse().join("-"),status:c.k==="unv"&&res?"confirmed":c.k,gap:c.gap?{from:c.gap.from,to:c.gap.to,days:c.gap.days}:null,known_total:+v.total.toFixed(2),late_imports:c.late||0};
+ const verdict=blocked
+  ?`<span class="no">✗ Числа ${chk.bad.join(", ")} немає у фактах. Текст моделі заблоковано, у картці безпечний шаблон.</span>`
+  :(chk.n===0?`<span class="ok">✓ Чисел у тексті немає</span>`
+   :chk.n===1?`<span class="ok">✓ Єдине число в тексті є у фактах</span>`
+   :`<span class="ok">✓ Усі ${chk.n} ${numWord(chk.n)} у тексті є у фактах</span>`);
  document.getElementById("hood").innerHTML=`<h2>Під капотом <button class="tg" onclick="hoodOn=!hoodOn;render()">${hoodOn?"сховати":"показати"}</button></h2>`+(hoodOn?`
  <h3>1 · Вхід</h3><div class="nt">${c.rows.length} транзакцій за вікно ${c.win}; інсайт ${c.ins} заявляв ${fmt(c.claimed)}.${c.gap?" Подія sync_failed: транзакції не надходять 3+ дні.":" Подій sync_failed немає."}</div>
  <h3>2 · Детектор (правила, без AI)</h3><div class="nt">${c.gap?`Прогалина ${c.gap.from}–${c.gap.to} (${c.gap.days} дні). `:"Прогалин немає. "}Суму ${fmt(v.total)} рахує код.</div>
- <h3>3 · Факти для Lite (виклик ${callN} із 2)</h3><pre>${JSON.stringify(facts,null,1)}</pre>
- <h3>4 · Вихід і перевірка</h3><div class="nt">${callN?"Lite формулює текст картки за фактами (тут показано шаблоном: у демо немає виклику моделі).":"AI не викликається: збоїв немає."} <span class="ok">Усі ${v.nums.length} числа в тексті є у фактах ✓</span></div>
+ <h3>3 · Факти для Lite (виклик ${callN} із 2)</h3><pre>${JSON.stringify(f,null,1)}</pre>
+ <h3>4 · Вихід і перевірка</h3><div class="nt">${callN?"Lite формулює текст картки за фактами (тут показано шаблоном: у демо немає виклику моделі).":"AI не викликається: збоїв немає."}</div>
+ <div class="chk">${verdict}</div>
+ <div class="nt" style="margin-top:4px">Перевірка знаходить у тексті всі дати, суми й дні та звіряє їх із фактами вище.</div>
+ ${callN?`<button class="tg sim" onclick="bad=!bad;render()">${bad?"Прибрати помилку моделі":"Симулювати помилку моделі"}</button>`:""}
  <h3>Що було б сьогодні</h3><div class="nt">${c.truth}</div>`:"");
 }
 render();
